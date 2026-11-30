@@ -19,6 +19,8 @@
     document.getElementById("bandeau").textContent = C.bandeau;
     document.getElementById("sous").textContent = C.sigle + " · " + C.titre;
     document.getElementById("pied").textContent = C.pied;
+  // logo de l'organisme à l'extrême droite du pied de page, MaletYon à gauche (cours.yaml « logo_pied »), facultatif
+  (function () { var sp = document.getElementById("pied"); if (C.logo_pied && sp && !document.getElementById("logo-pied")) { var ft = sp.parentNode, im = document.createElement("img"); im.id = "logo-pied"; im.src = "img/" + C.logo_pied; im.alt = ""; im.style.margin = "0 0 0 8px"; ft.style.display = "flex"; ft.style.alignItems = "center"; ft.style.justifyContent = "space-between"; ft.appendChild(im); } })();
     document.title = "NDAP SUKULU · " + C.sigle;
     document.getElementById("menu").innerHTML = "";
     try { var t = localStorage.getItem("ndap-sukulu:theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
@@ -36,7 +38,7 @@
     window.NS_SCELLE = function (id, boite) { if (attente[id]) attente[id](boite); };
     function charger(rel) {
       return new Promise(function (ok, ko) {
-        attente[rel] = ok;
+        attente[rel.replace(/^(\.\.\/)+/, "")] = ok;   // le fichier scellé s'annonce sous « scelle/… », même appelé depuis telephone/
         var s = document.createElement("script");
         s.src = rel; s.onerror = ko;
         document.body.appendChild(s);
@@ -52,10 +54,10 @@
       var h = (a.getAttribute("href") || "").split("#"), rel = (D.fichiers_scelles || {})[h[0]];
       if (!rel) return;
       ev.preventDefault();
-      var pdf = /\.pdf$/i.test(h[0]);
+      var pdf = /\.pdf$/i.test(h[0]) && !a.hasAttribute("download");   // « download » : enregistrer au lieu d'ouvrir
       var fen = pdf ? window.open("about:blank", "_blank") : null;
       ouvrirFichier(rel).then(function (brut) {
-        var url = URL.createObjectURL(new Blob([brut], { type: pdf ? "application/pdf" : "application/octet-stream" }));
+        var url = URL.createObjectURL(new Blob([brut], { type: /\.pdf$/i.test(h[0]) ? "application/pdf" : "application/octet-stream" }));
         if (pdf) { fen.location = url + (h[1] ? "#" + h[1] : ""); return; }
         var t = document.createElement("a");
         t.href = url; t.download = h[0].split("/").pop();
@@ -72,7 +74,7 @@
       location.hash = "#/accueil"; location.reload();
     };
     var s = document.createElement("script");
-    s.src = C.mode === "evaluation" ? "eval.js?v=202611111018" : "app.js?v=202611111018";   // évaluation sans corrigé, ou révision
+    s.src = C.mode === "evaluation" ? "eval.js?v=202611301154" : "app.js?v=202611301154";   // évaluation sans corrigé, ou révision
     document.body.appendChild(s);
   }
 
