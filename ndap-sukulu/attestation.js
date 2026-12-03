@@ -36,7 +36,15 @@
     ".att-sig{flex:none;width:54mm;text-align:center;color:#012F6B;font-size:9.1pt;line-height:1.25}.att-sig span{display:block;font-size:8.8pt;color:#5B6770}" +
     ".att-sig img{display:block;height:20mm;max-width:54mm;margin:.6mm auto 0;object-fit:contain}.att-sig b{display:block}" +
     ".att-sigs{display:flex;gap:3mm;flex:none}.att-sigs .att-sig{width:46mm}.att-sigs .att-sig img{height:15mm}.att-sigs .att-vide{height:15mm}.att-sigs .att-sig b{font-size:7.6pt;line-height:1.15}" +
+    ".att-logos{display:flex;gap:2.5mm;justify-content:center;align-items:center;margin-top:1.6mm}.att-haut .att-logos img{height:9mm;background:#fff;padding:.8mm;border-radius:1.5mm}" +
     ".att-haut img.att-blanc{background:#fff;padding:1.2mm;border-radius:2mm;height:17mm}.att-haut img.att-large{height:10mm;padding:2mm}" +
+    // En-tête blanc officiel (cours.yaml attestation.entete, RESUC 02/12/2026) : deux lignes, logos encadrés, filet, ligne du projet
+    ".att-entete{flex:none;background:#fff;color:#000;text-align:center;padding:5mm 14mm 0;font-family:'Times New Roman',Times,serif}.att-entete .e1{margin:0;font-size:17pt;font-weight:700}.att-entete .e2{margin:0 0 2mm;font-size:13.5pt;font-weight:700}" +
+    ".att-entete .elogos{display:flex;justify-content:center;margin:0 auto;width:205mm}.att-entete .elogos div{flex:1;height:21mm;display:flex;align-items:center;justify-content:center;border:1px dashed #C8C8C8;margin-left:-1px}" +
+    ".att-entete .elogos img{max-height:18mm;max-width:44mm;display:block}.att-entete hr{border:0;border-top:1px solid #BFBFBF;margin:2.5mm -14mm 1.5mm}.att-entete .e3{margin:0;font-size:12pt}" +
+    ".att.ent .att-centre{padding-top:3.5mm}.att.ent .att-centre h1{font-size:28pt}.att.ent .att-sous{margin:1mm 0 4mm}.att.ent .att-nom{margin:2.5mm 0 3mm;font-size:25pt}.att.ent .att-chiffres{margin:4mm 0 4mm}" +
+    // Filigrane (cours.yaml attestation.filigrane, RESUC 03/12/2026) : logo pâle au centre, derrière le texte
+    ".att-filigrane{position:absolute;left:50%;top:57%;transform:translate(-50%,-50%);height:125mm;max-width:200mm;opacity:.08;z-index:0;pointer-events:none}.att.fil>*:not(.att-filigrane){position:relative;z-index:1}.att.fil .att-centre,.att.fil .att-bas{background:transparent}.att.fil .att-chiffres div{background:rgba(242,244,247,.7)}" +
     "@media print{body.mode-att{background:#fff}.att-outils{display:none}.att{margin:0}}";
   // a : attestation délivrée ; x : { titre, sigle, pied, seuil, enseignant, mention, lien, logo, signature }
   // signature : image de la signature de l'enseignant (adresse data:), facultative. L'image porte le nom du signataire.
@@ -45,7 +53,9 @@
     // Document propre au cours (cours.yaml, clé « attestation ») : bandeau, logos, titre et qualité du signataire
     var doc = x.titre_document, qual = x.qualite || "L'enseignant", part = !!a.partie;   // a.partie : attestation de partie (cours académiques)
     var haut = x.bandeau
-      ? (x.logo_gauche ? '<img class="att-blanc" src="' + esc(x.logo_gauche) + '" alt="">' : "") + "<div><p>" + esc(x.titre) + "</p><h2>" + esc(x.bandeau) + "</h2></div>" +
+      ? (x.logo_gauche ? '<img class="att-blanc" src="' + esc(x.logo_gauche) + '" alt="">' : "") + "<div><p>" + esc(x.titre) + "</p><h2>" + esc(x.bandeau) + "</h2>" +
+        // x.logos_bandeau : rangée de logos sous le bandeau (RESUC : MINAS, PFSAIE, RESUC, Banque mondiale)
+        (x.logos_bandeau && x.logos_bandeau.length ? '<div class="att-logos">' + x.logos_bandeau.map(function (l) { return '<img src="' + esc(l) + '" alt="">'; }).join("") + "</div>" : "") + "</div>" +
         (x.logo_droite ? '<img class="att-blanc att-large" src="' + esc(x.logo_droite) + '" alt="">' : "")
       : '<img src="' + esc(x.logo || "maletyon_logo.jpeg") + '" alt="MaletYon"><div><p>Les cours ouverts en audit, sécurité et investigation numérique</p><h2>' +
         esc(x.titre) + '</h2></div><img src="img/logo-ndap-sukulu.png" alt="NDAP SUKULU">';
@@ -53,7 +63,11 @@
       [[a.note + " %", doc && !a.periode && !a.continue_ ? "Note du parcours" : "Note du module"], a.periode ? [a.periode, "Période"] : [a.fiches + " / " + a.fiches, "Fiches de chapitre remises"]];
     if (a.labs) tuiles.push([a.labs + " / " + a.labs, "Laboratoires réalisés"]);
     tuiles.push([x.seuil + " %", "Seuil de réussite"]);
-    return '<article class="att"><header class="att-haut">' + haut + '</header><div class="att-filet"></div>' +
+    var E = x.entete;   // en-tête blanc officiel à la place du bandeau sombre
+    var FIL = x.filigrane ? '<img class="att-filigrane" src="' + esc(x.filigrane) + '" alt="">' : "";
+    return (E ? '<article class="att ent' + (FIL ? " fil" : "") + '">' + FIL + '<header class="att-entete">' + (E.haut || []).map(function (l, i) { return '<p class="e' + (i + 1) + '">' + esc(l) + "</p>"; }).join("") +
+        '<div class="elogos">' + (E.logos || []).map(function (l) { return '<div><img src="' + esc(l) + '" alt=""></div>'; }).join("") + "</div><hr>" + (E.bas ? '<p class="e3">' + esc(E.bas) + "</p>" : "") + "</header>"
+      : '<article class="att' + (FIL ? " fil" : "") + '">' + FIL + '<header class="att-haut">' + haut + '</header><div class="att-filet"></div>') +
       '<div class="att-centre"><h1>' + esc(doc || "ATTESTATION DE RÉUSSITE") + '</h1><p class="att-sous">' + (part ? (a.prologue ? "" : "Partie " + a.module + " · ") + esc(a.titre) : doc ? esc(x.sous_titre || a.titre) : "Module " + a.module + " · " + esc(a.titre)) +
       '</p><p class="att-texte">' + (doc || part ? esc(qual) + " atteste que" : "MaletYon atteste que") + '</p><p class="att-nom">' +
       esc((a.nom + " " + (a.prenom || "")).trim()) + '</p><p class="att-texte">' + (part ?
